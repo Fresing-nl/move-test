@@ -1,0 +1,26 @@
+# Task 0384 dry run: makes release v0.0.1 with index.json (like the app's: version, size, sha256, full address) and
+# thing.zip - only when it does not exist yet. By hand or on a push that changes this file.
+name: Release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/release.yml"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Make v0.0.1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v0.0.1 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "v0.0.1 is there"; exit 0; fi
+          mkdir out && cd out
+          head -c 300000 /dev/urandom > payload.bin && zip -q thing.zip payload.bin
+          size=$(stat -c %s thing.zip); sha=$(sha256sum thing.zip | cut -d' ' -f1)
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/v0.0.1/thing.zip"
+          printf '{"version": "v1", "data": [{"id": "thing", "version": "0.0.1", "archive_url": "%s", "archive_size": %s, "archive_hash": "sha256:%s"}]}\n' "$url" "$size" "$sha" > index.json
+          cat index.json
+          gh release create v0.0.1 -R "$GITHUB_REPOSITORY" --title "v0.0.1" --notes "Task 0384 dry run" index.json thing.zip

@@ -1,0 +1,25 @@
+# Task 0384 dry run: prints where it runs, the secret's LENGTH (never its value), then sleeps 4 minutes
+# so a run can still be going while the repository moves.
+name: Hello
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sleep:
+        description: "Seconds to sleep"
+        default: "240"
+jobs:
+  hello:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Where am I
+        env:
+          MY_SECRET: ${{ secrets.MY_SECRET }}
+        run: |
+          echo "repository=$GITHUB_REPOSITORY run=$GITHUB_RUN_ID workflow_ref=$GITHUB_WORKFLOW_REF"
+          echo "secret length=${#MY_SECRET}"
+      - name: Sleep
+        run: sleep "${{ github.event.inputs.sleep || '240' }}"
+      - name: Done
+        run: echo "finished in $GITHUB_REPOSITORY"
